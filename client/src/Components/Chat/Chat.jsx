@@ -2,10 +2,10 @@ import React, { useState, useEffect } from "react";
 import queryString from "query-string";
 import io from "socket.io-client";
 
-import InfoBar from '../InfoBar/InfoBar';
-import Messages from '../Messages/Messages';
-import Input from '../Input/Input';
-import TextContainer from '../TextContainer/TextContainer';
+import InfoBar from '../InfoBar/InfoBar.jsx';
+import Messages from '../Messages/Messages.jsx';
+import Input from '../Input/Input.jsx';
+import TextContainer from '../TextContainer/TextContainer.jsx';
 
 
 import './Chat.css';
