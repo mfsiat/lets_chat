@@ -2,8 +2,8 @@ import React from "react";
 
 import { BrowserRouter as Router, Route } from "react-router-dom";
 
-import Join from "./Components/Join/Join";
-import Chat from "./Components/Chat/Chat";
+import Join from "./Components/Join/Join.jsx";
+import Chat from "./Components/Chat/Chat.jsx";
 
 const App = () => (
   <Router>
