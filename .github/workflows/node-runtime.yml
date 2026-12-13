@@ -36,7 +36,10 @@ jobs:
 
       - name: Install server dependencies
         working-directory: server
-        run: npm install --no-package-lock --no-audit --no-fund --legacy-peer-deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify clean installs leave lockfiles unchanged
+        run: git diff --exit-code -- client/package-lock.json server/package-lock.json
 
       - name: Test server startup and health route
         working-directory: server

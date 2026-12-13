@@ -1,5 +1,7 @@
 # Real Time Chat Application
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the issue, branch, testing, CI, and pull request workflow.
+
 - A real time chat application made with react, socket.io, express and node.
 - At a time many user can live chat.
 - A user can create a room only by typing and many user can enter a specific room and chat with each other.
