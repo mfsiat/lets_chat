@@ -17,10 +17,14 @@ const app = express();
 
 // init server
 const server = http.createServer(app);
+// Socket.IO CORS is configured separately from the HTTP CORS middleware below.
+// Cross-origin socket connections are handled in the Socket.IO upgrade work.
 const io = socketio(server);
 
-app.use(router);
+// HTTP CORS has to be mounted before the router so every route response
+// (including the health check) carries the CORS headers.
 app.use(cors());
+app.use(router);
 
 // creating jus a simple connection
 // socket.id will gen auto id and rest will be given by user to addUser()
@@ -69,10 +73,12 @@ io.on("connection", socket => {
   });
 });
 
-// call it as middleware
-app.use(router);
+// The router is mounted once above; mounting it a second time would run every
+// route handler twice and break the response.
 
-// run the server
-server.listen(PORT, () => console.log(`Server has started on port ${PORT}`));
+// run the server when this file is the entry point (keeps the app importable in tests)
+if (require.main === module) {
+  server.listen(PORT, () => console.log(`Server has started on port ${PORT}`));
+}
 
-// part 1 Done so far
+module.exports = { app, server, io };
