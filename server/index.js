@@ -13,13 +13,41 @@ const PORT = process.env.PORT || 5000;
 // part 2, we need to require the router that we created
 const router = require("./router");
 
+// Origins allowed to open Socket.IO connections. Override with a comma
+// separated CLIENT_ORIGINS environment variable when deploying elsewhere.
+const DEFAULT_CLIENT_ORIGINS = [
+  "https://mfsiat-rchat.netlify.com",
+  "https://mfsiat-rchat.netlify.app",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173"
+];
+
+const clientOrigins = (process.env.CLIENT_ORIGINS || DEFAULT_CLIENT_ORIGINS.join(","))
+  .split(",")
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+const isAllowedOrigin = origin => clientOrigins.includes(origin);
+
 const app = express();
 
 // init server
 const server = http.createServer(app);
 // Socket.IO CORS is configured separately from the HTTP CORS middleware below.
-// Cross-origin socket connections are handled in the Socket.IO upgrade work.
-const io = socketio(server);
+const io = socketio(server, {
+  cors: {
+    origin: clientOrigins,
+    methods: ["GET", "POST"]
+  },
+  // CORS headers only cover HTTP long-polling, so reject disallowed browser
+  // origins at the handshake as well (WebSocket upgrades bypass CORS).
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+
+    // Non-browser clients (tests, health probes) do not send an Origin header.
+    callback(null, !origin || isAllowedOrigin(origin));
+  }
+});
 
 // HTTP CORS has to be mounted before the router so every route response
 // (including the health check) carries the CORS headers.

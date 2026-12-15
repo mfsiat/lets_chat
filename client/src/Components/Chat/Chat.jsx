@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import queryString from "query-string";
-import io from "socket.io-client";
+import { io } from "socket.io-client";
 
 import InfoBar from '../InfoBar/InfoBar.jsx';
 import Messages from '../Messages/Messages.jsx';
@@ -11,59 +11,62 @@ import TextContainer from '../TextContainer/TextContainer.jsx';
 
 import './Chat.css';
 
-let socket;
+const ENDPOINT = 'https://mfsiat-rchat.herokuapp.com/';
 
 
 
 // location comes from react router
 const Chat = () => {
   const location = useLocation();
+  const socketRef = useRef(null);
   const [name, setName] = useState('');
   const [room, setRoom] = useState('');
   const [users, setUsers] = useState('');
   const [message, setMessage] = useState(''); // for every single message
   const [messages, setMessages] = useState([]); // for all messages 
 
-  const ENDPOINT = 'https://mfsiat-rchat.herokuapp.com/';
   // it will run when the component renders
   // first retrive the data while joining
   // we are passing in our location search data
   useEffect(() => {
     const { name, room } = queryString.parse(location.search);
-
-    socket = io(ENDPOINT);
+    const socket = io(ENDPOINT);
+    socketRef.current = socket;
 
     setRoom(room);
     setName(name);
 
-    // passing a data to server or backend 
-    // we are calling join event which is specified on server io connection
-    socket.emit('join', {name, room}, () => {
+    // emitting join again on "connect" also re-joins the room after a reconnect
+    const joinRoom = () => {
+      socket.emit('join', { name, room }, (error) => {
+        if (error) console.error(error);
+      });
+    };
 
-    });
+    const onMessage = (incoming) => {
+      setMessages((previous) => [...previous, incoming]);
+    };
+
+    const onRoomData = ({ users }) => {
+      setUsers(users);
+    };
+
+    socket.on('connect', joinRoom);
+    socket.on('message', onMessage);
+    socket.on('roomData', onRoomData);
+
+    // the manager may already be connected when the effect runs
+    if (socket.connected) joinRoom();
 
     return () => {
-      socket.emit('disconnect'); // calling the event which was specified on server side
-
-      socket.off();
+      socket.off('connect', joinRoom);
+      socket.off('message', onMessage);
+      socket.off('roomData', onRoomData);
+      socket.disconnect();
+      socketRef.current = null;
     }
     
-  }, [ENDPOINT, location.search]);
-
-  // creating another useEffect for handling messages 
-  // whenever an emit event message triggers then for every message send by the admin 
-  // every single message will be pushed inside the setMessages
-  useEffect(() => {
-    socket.on('message', (message) => {
-      setMessages([...messages, message]); 
-    })
-
-    socket.on('roomData', ({ users }) => {
-      setUsers(users);
-    })
-
-
-  }, [messages]);
+  }, [location.search]);
 
   // function for sending messages 
   // firing up this function calls for the emit listener 'sendMessage' 
@@ -71,7 +74,7 @@ const Chat = () => {
     event.preventDefault(); // preventing full browser refresh 
 
     if(message) {
-      socket.emit('sendMessage', message, () => setMessage(''));
+      socketRef.current.emit('sendMessage', message, () => setMessage(''));
     }
   }
 
